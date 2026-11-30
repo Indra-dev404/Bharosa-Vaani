@@ -1,0 +1,16 @@
+# Bharosa Vaani - start with one command:
+#
+#   docker compose up
+#
+# then open http://localhost:3000
+# No secret keys and no .env file are needed.
+
+services:
+  bharosa-vaani:
+    build: .
+    image: bharosa-vaani:latest
+    ports:
+      - "3000:3000"
+    environment:
+      PORT: "3000"
+    restart: unless-stopped

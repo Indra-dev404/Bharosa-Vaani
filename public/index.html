@@ -1,0 +1,240 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b2a5b">
+  <title>Bharosa Vaani - OPD registration by voice</title>
+  <meta name="description" content="A voice-first OPD registration slip. The patient speaks, the app reads each answer back, and a one-page slip is printed for the doctor. Intake only. A prototype, not an official government service.">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <!-- The logo mark, kept once and copied where it is needed (header, slip). -->
+  <template id="tpl-mark"><svg class="logo-mark" viewBox="0 0 64 64" aria-hidden="true"><path d="M18 10H36a12 12 0 0 1 12 12v8a12 12 0 0 1-12 12H25L13 52l2.5-10.3A12 12 0 0 1 6 30v-8a12 12 0 0 1 12-12z" fill="#1257c9"/><path d="M27 35.5C15.5 27.5 16.6 17.5 22.4 17.5c2.6 0 4.6 1.9 4.6 4.2 0-2.3 2-4.2 4.6-4.2 5.8 0 6.9 10-4.6 18z" fill="#ffffff"/><path d="M22.6 25.6l3.1 3.1 5.9-6.2" fill="none" stroke="#1257c9" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M51.5 18a11.5 11.5 0 0 1 0 16" fill="none" stroke="#1257c9" stroke-width="4" stroke-linecap="round"/><path d="M56 12.5a19 19 0 0 1 0 27" fill="none" stroke="#6fb0f2" stroke-width="4" stroke-linecap="round"/></svg></template>
+
+  <header class="topbar no-print">
+    <div class="topbar-in">
+      <div class="brand">
+        <svg class="brand-mark" viewBox="0 0 64 64" aria-hidden="true"><path d="M18 10H36a12 12 0 0 1 12 12v8a12 12 0 0 1-12 12H25L13 52l2.5-10.3A12 12 0 0 1 6 30v-8a12 12 0 0 1 12-12z" fill="#ffffff"/><path d="M27 35.5C15.5 27.5 16.6 17.5 22.4 17.5c2.6 0 4.6 1.9 4.6 4.2 0-2.3 2-4.2 4.6-4.2 5.8 0 6.9 10-4.6 18z" fill="#1257c9"/><path d="M22.6 25.6l3.1 3.1 5.9-6.2" fill="none" stroke="#ffffff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M51.5 18a11.5 11.5 0 0 1 0 16" fill="none" stroke="#ffffff" stroke-width="4" stroke-linecap="round"/><path d="M56 12.5a19 19 0 0 1 0 27" fill="none" stroke="#6fb0f2" stroke-width="4" stroke-linecap="round"/></svg>
+        <div class="brand-text">
+          <div class="brand-name" id="brand-name">Bharosa Vaani</div>
+          <div class="brand-sub" id="brand-desc">OPD registration by voice</div>
+        </div>
+      </div>
+      <div class="top-actions">
+        <div class="lang-switch" role="group" aria-label="Language">
+          <button type="button" class="switch" data-switch-lang="bn" lang="bn">বাংলা</button>
+          <button type="button" class="switch" data-switch-lang="hi" lang="hi">हिंदी</button>
+          <button type="button" class="switch" data-switch-lang="en" lang="en">English</button>
+        </div>
+        <button type="button" class="icon-btn" id="btn-voice" aria-expanded="false" aria-controls="voice-panel">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.500h3.500L12 5.500v13l-4.5-4H4z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M15.5 9a4.5 4.5 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+          <span id="btn-voice-text">Voice</span>
+        </button>
+        <button type="button" class="icon-btn" id="btn-restart-top" hidden>Start again</button>
+      </div>
+    </div>
+    <div class="tri" aria-hidden="true"><span></span><span></span><span></span></div>
+  </header>
+
+  <div class="subbar no-print">
+    <p class="proto" id="proto-line">Prototype, not an official government service</p>
+    <p class="notice" id="intake-only">Intake only. This app does not diagnose and never suggests any medicine or treatment.</p>
+  </div>
+
+  <!-- Voice settings: which voice speaks, and a sample -->
+  <section class="voice-panel no-print" id="voice-panel" hidden>
+    <h2 id="voice-title">Voice settings</h2>
+    <div class="voice-row">
+      <label class="check"><input type="checkbox" id="voice-clips" checked> <span id="voice-clips-label">Use the recorded voice for questions</span></label>
+      <button type="button" class="btn btn-small" id="btn-clip-sample">Play a sample</button>
+    </div>
+    <div class="voice-row">
+      <label for="voice-select" id="voice-select-label">Voice that reads your answer back</label>
+      <select id="voice-select"></select>
+      <button type="button" class="btn btn-small" id="btn-voice-sample">Play a sample</button>
+    </div>
+    <p class="voice-note" id="voice-note"></p>
+  </section>
+
+  <div class="banner no-print" id="banner" role="status" hidden></div>
+
+  <main>
+    <!-- 1. First screen: pick a language or watch the demo -->
+    <section class="card card-start" id="screen-start">
+      <div class="hero">
+        <svg class="hero-art" viewBox="0 0 360 220" role="img" aria-label="A patient speaks at a clinic counter and a slip is written">
+          <rect x="0" y="0" width="360" height="220" rx="18" fill="#eaf2fd"/>
+          <circle cx="62" cy="52" r="26" fill="#d5e6fb"/>
+          <circle cx="318" cy="38" r="16" fill="#d5e6fb"/>
+          <!-- window with a plain health cross-free sign: a simple board -->
+          <rect x="206" y="26" width="92" height="46" rx="8" fill="#ffffff" stroke="#b8d2f4" stroke-width="2"/>
+          <rect x="218" y="38" width="44" height="7" rx="3.5" fill="#1257c9"/>
+          <rect x="218" y="52" width="66" height="6" rx="3" fill="#b8d2f4"/>
+          <!-- counter -->
+          <rect x="176" y="128" width="168" height="74" rx="10" fill="#0b2a5b"/>
+          <rect x="166" y="118" width="188" height="16" rx="8" fill="#1257c9"/>
+          <rect x="196" y="150" width="128" height="8" rx="4" fill="#27478a"/>
+          <rect x="196" y="166" width="88" height="8" rx="4" fill="#27478a"/>
+          <!-- tablet on a stand, showing a microphone -->
+          <rect x="222" y="62" width="62" height="50" rx="8" fill="#ffffff" stroke="#0b2a5b" stroke-width="3"/>
+          <rect x="248" y="112" width="10" height="8" fill="#0b2a5b"/>
+          <rect x="247.5" y="72" width="11" height="19" rx="5.5" fill="#1257c9"/>
+          <path d="M241 87a12 12 0 0 0 24 0M253 99v6" fill="none" stroke="#1257c9" stroke-width="3" stroke-linecap="round"/>
+          <!-- the slip coming out -->
+          <g class="hero-slip">
+            <rect x="296" y="78" width="46" height="60" rx="5" fill="#ffffff" stroke="#b8d2f4" stroke-width="2"/>
+            <rect x="296" y="78" width="46" height="12" rx="5" fill="#1257c9"/>
+            <rect x="303" y="98" width="32" height="4" rx="2" fill="#b8d2f4"/>
+            <rect x="303" y="107" width="24" height="4" rx="2" fill="#b8d2f4"/>
+            <rect x="303" y="116" width="30" height="4" rx="2" fill="#b8d2f4"/>
+            <path d="M304 128l4 4 8-8" fill="none" stroke="#1a7f4e" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+          </g>
+          <!-- patient -->
+          <circle cx="96" cy="86" r="22" fill="#f2c9a5"/>
+          <path d="M74 84c0-16 10-24 23-24s22 8 21 22c-8 0-17-4-22-11-4 7-12 12-22 13z" fill="#2b2f4a"/>
+          <path d="M52 202c0-42 18-66 44-66s44 24 44 66z" fill="#1257c9"/>
+          <path d="M82 138c4 8 24 8 28 0l-6 22h-16z" fill="#ffffff"/>
+          <!-- speech waves from the patient to the tablet -->
+          <g class="hero-waves" fill="none" stroke="#1257c9" stroke-width="4" stroke-linecap="round">
+            <path d="M134 78a14 14 0 0 1 0 20"/>
+            <path d="M150 68a28 28 0 0 1 0 40" opacity=".65"/>
+            <path d="M166 58a42 42 0 0 1 0 60" opacity=".35"/>
+          </g>
+          <rect x="20" y="202" width="320" height="6" rx="3" fill="#c9dcf7"/>
+        </svg>
+        <div class="hero-text">
+          <p class="hero-name" id="hero-name">Bharosa Vaani</p>
+          <p class="hero-tag" id="tagline">You speak, we write it down.</p>
+          <p class="hero-latin" id="tagline-latin">Aap boliye, hum likhenge</p>
+        </div>
+      </div>
+
+      <h1 class="greeting">
+        <span lang="bn">নমস্কার। আপনার ভাষা বলুন বা বেছে নিন।</span>
+        <span lang="hi">नमस्ते। कृपया अपनी भाषा बोलिए या चुनिए।</span>
+        <span lang="en">Welcome. Please say or tap your language.</span>
+      </h1>
+      <div class="lang-buttons">
+        <button type="button" class="btn btn-lang" data-lang="bn" lang="bn"><span class="lang-big">বাংলা</span><span class="lang-small">Bangla</span></button>
+        <button type="button" class="btn btn-lang" data-lang="hi" lang="hi"><span class="lang-big">हिंदी</span><span class="lang-small">Hindi</span></button>
+        <button type="button" class="btn btn-lang" data-lang="en" lang="en"><span class="lang-big">English</span><span class="lang-small">English</span></button>
+      </div>
+      <button type="button" class="btn btn-ghost" id="btn-say-language">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2.5" width="6" height="11.5" rx="3" fill="currentColor"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3.5M8.5 21.5h7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <span>Say your language: Bangla, Hindi or English</span>
+      </button>
+      <p class="status" id="start-status" aria-live="polite"></p>
+
+      <ol class="how" aria-label="How it works">
+        <li><span class="how-n">1</span><span>Speak your answer</span></li>
+        <li><span class="how-n">2</span><span>Hear it read back, say yes</span></li>
+        <li><span class="how-n">3</span><span>Take the printed slip to the doctor</span></li>
+      </ol>
+
+      <div class="demo-box">
+        <p class="demo-title">No microphone? See the whole flow in about two minutes.</p>
+        <div class="demo-row">
+          <label for="demo-lang" class="sr-only">Demo language</label>
+          <select id="demo-lang">
+            <option value="en">Demo in English</option>
+            <option value="hi">डेमो हिंदी में</option>
+            <option value="bn">ডেমো বাংলায়</option>
+          </select>
+          <button type="button" class="btn btn-demo" id="btn-demo">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z" fill="currentColor"/></svg>
+            <span>Watch a demo</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. The conversation: one question at a time, then the review -->
+    <section class="card card-talk" id="screen-talk" hidden>
+      <div class="demo-strip" id="demo-strip" hidden>
+        <span>Demo: a scripted sample conversation</span>
+        <span class="demo-actions">
+          <button type="button" class="btn btn-small" id="btn-demo-skip">Skip to the slip</button>
+          <button type="button" class="btn btn-small" id="btn-demo-stop">Stop demo</button>
+        </span>
+      </div>
+
+      <ol class="dots" id="dots" aria-label="Progress"></ol>
+
+      <div class="q-head">
+        <span class="q-icon" id="q-icon" aria-hidden="true"></span>
+        <p class="step-label" id="step-label"></p>
+      </div>
+      <p class="question" id="question" aria-live="polite"></p>
+
+      <!-- Review: everything read back, any line can be changed -->
+      <div class="review" id="review" hidden>
+        <dl class="review-list" id="review-list"></dl>
+        <button type="button" class="btn btn-primary" id="btn-all-correct">All correct, make the slip</button>
+      </div>
+
+      <div class="heard" id="heard" hidden>
+        <span class="heard-label" id="heard-label">You said</span>
+        <span class="heard-text" id="heard-text"></span>
+      </div>
+
+      <p class="patient-line" id="patient-line" hidden></p>
+      <p class="interim" id="interim" aria-live="polite"></p>
+
+      <div class="yesno" id="yesno" hidden>
+        <button type="button" class="btn btn-yes" id="btn-yes">Yes</button>
+        <button type="button" class="btn btn-no" id="btn-no">No</button>
+      </div>
+
+      <div class="mic-wrap">
+        <div class="mic-stage">
+          <span class="wave wave-left" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+          <button type="button" class="mic" id="mic" aria-label="Microphone">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2.5" width="6" height="11.5" rx="3" fill="currentColor"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3.5M8.5 21.5h7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+          </button>
+          <span class="wave wave-right" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+        </div>
+        <p class="status" id="status" aria-live="polite"></p>
+      </div>
+
+      <div class="typed" id="typed" hidden>
+        <label for="typed-input" class="sr-only" id="typed-label">Type the answer here</label>
+        <input type="text" id="typed-input" autocomplete="off" autocapitalize="off" spellcheck="false">
+        <button type="button" class="btn btn-ok" id="typed-ok">OK</button>
+      </div>
+
+      <div class="controls">
+        <button type="button" class="btn btn-quiet" id="btn-repeat">Repeat</button>
+        <button type="button" class="btn btn-quiet" id="btn-back">Go back</button>
+        <button type="button" class="btn btn-quiet" id="btn-mode">Type instead</button>
+      </div>
+    </section>
+
+    <!-- 3. The printable slip -->
+    <section id="screen-slip" hidden>
+      <div class="done no-print">
+        <svg class="done-art" viewBox="0 0 64 64" aria-hidden="true">
+          <circle cx="32" cy="32" r="28" fill="#e3f4ea"/>
+          <circle cx="32" cy="32" r="20" fill="#1a7f4e"/>
+          <path class="done-tick" d="M22 33l7 7 14-15" fill="none" stroke="#ffffff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <p id="done-text">The slip is ready</p>
+      </div>
+      <article class="slip" id="slip"></article>
+      <div class="slip-actions no-print">
+        <button type="button" class="btn btn-primary" id="btn-print">Print or save the slip</button>
+        <button type="button" class="btn btn-quiet" id="btn-next">Next patient</button>
+      </div>
+    </section>
+  </main>
+
+  <footer class="foot no-print">
+    <p id="privacy">This app saves nothing and sends nothing. Answers stay in this page's memory until you close it. To turn speech into text, your browser may send the sound to its own speech service.</p>
+    <p class="foot-small"><span id="foot-name">Bharosa Vaani</span> · prototype built for the India Runs on Voice hackathon. Not an official government service.</p>
+  </footer>
+
+  <noscript><p class="banner">Bharosa Vaani needs JavaScript to run.</p></noscript>
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

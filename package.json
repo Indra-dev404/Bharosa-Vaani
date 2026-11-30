@@ -1,0 +1,15 @@
+{
+  "name": "bharosa-vaani",
+  "version": "0.2.0",
+  "description": "Bharosa Vaani: OPD registration by voice. A voice-first clinic intake slip. The patient speaks, the app reads each answer back, and a one-page slip is printed for the doctor. Intake only.",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test",
+    "audio:check": "node tools/audio-check.mjs"
+  }
+}

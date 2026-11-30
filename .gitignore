@@ -1,0 +1,10 @@
+# Nothing to install, but keep these out of the repo if they ever appear.
+node_modules/
+*.log
+.DS_Store
+Thumbs.db
+
+# This app needs no secrets. Never commit any.
+.env
+.env.*
+!.env.example
